@@ -12,8 +12,9 @@ A Windows desktop chess opening trainer. It loads a repertoire from PGN or the b
 Install and launch from the project directory:
 
 ```powershell
-python -m pip install chess PySide6
-python lankeshwara_reps.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe lankeshwara_reps.py
 ```
 
 In the app, choose **File > Select UCI Engine** and load a PGN with **File > Load Repertoire**. The last selected engine and PGN paths are remembered through Qt `QSettings`. The app can also download its opening library from the Lichess chess-openings repository; that operation needs an internet connection.
@@ -21,7 +22,7 @@ In the app, choose **File > Select UCI Engine** and load a PGN with **File > Loa
 The command-line trainer is available separately:
 
 ```powershell
-python opening_trainer.py --rep .\contoh_repertoar.pgn --color white --engine .\Lankeshwara-avx2.exe
+.\.venv\Scripts\python.exe opening_trainer.py --rep .\contoh_repertoar.pgn --color white --engine .\Lankeshwara-avx2.exe
 ```
 
 Omit `--engine` for repertoire-only practice. Run `python opening_trainer.py --help` for options.
@@ -57,7 +58,7 @@ Run:
 .\build_exe.bat
 ```
 
-The script installs/upgrades the build dependencies and creates `dist/LankeshwaraReps.exe`, then copies the sample PGN. The app stores files such as `openings.json` and `ext_global.json` alongside its running executable/script directory. Ensure those files are available there when distributing or running a packaged build; the build script does not bundle the opening library or engine executable.
+The script creates a local `.venv`, installs pinned dependencies, and creates `dist/LankeshwaraReps.exe`. It copies `openings.json` and the sample PGN beside the executable. Select the UCI engine separately in the app.
 
 ## Build the engine continuation cache
 
@@ -66,14 +67,14 @@ Close the GUI while either cache-generation job is running. Both the app and gen
 Analyze book leaf lines:
 
 ```powershell
-python prebuild_all.py --engine .\Lankeshwara-avx2.exe --limit 20
-python prebuild_all.py --engine .\Lankeshwara-avx2.exe --time 0.1 --workers 4
+.\.venv\Scripts\python.exe prebuild_all.py --engine .\Lankeshwara-avx2.exe --limit 20
+.\.venv\Scripts\python.exe prebuild_all.py --engine .\Lankeshwara-avx2.exe --time 0.1 --workers 4
 ```
 
 Grow the cache through self-play:
 
 ```powershell
-python selfplay_grow.py --engine .\Lankeshwara-avx2.exe --hours 8 --workers 6
+.\.venv\Scripts\python.exe selfplay_grow.py --engine .\Lankeshwara-avx2.exe --hours 8 --workers 6
 ```
 
 Both commands resume from the existing cache file. `selfplay_grow.py` can be stopped with Ctrl+C or a `STOP.txt` file beside the script. See each script's `--help` output for worker, analysis-time, and output-path options.
@@ -85,7 +86,17 @@ Both commands resume from the existing cache file. `selfplay_grow.py` can be sto
 - `ext_global.json` is a shared position cache. Each key maps to candidate `[uci_move, centipawn_score]` pairs; scores are from the side-to-move perspective. The app and both generators use this same file.
 - Progress and cache writes use a temporary file followed by a replace. Keep backups of data you care about before manual edits or long generation jobs.
 
-The checked-in `ext_global.backup.json` is a backup artifact; the app's active cache path is `ext_global.json`.
+`ext_global.backup.json`, when present locally, is an ignored backup artifact. The app uses `ext_global.json` as its active cache.
+
+## Development checks
+
+Install the pinned development tools and run the regression suite and linter:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\ruff check .
+```
 
 ## Troubleshooting
 

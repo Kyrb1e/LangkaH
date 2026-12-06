@@ -19,8 +19,8 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QFont, QKeySequence, QPainte
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDockWidget, QFileDialog,
                                QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox, QStyle,
-                               QToolBar, QVBoxLayout, QWidget)
+                               QMainWindow, QPlainTextEdit, QPushButton, QSpinBox, QStyle, QToolBar,
+                               QVBoxLayout, QWidget)
 
 from opening_trainer import Progress, due_weight, key, load_book, move_score
 
@@ -382,6 +382,7 @@ class Main(QMainWindow):
         self.board, self.user = chess.Board(), chess.WHITE
         self.cycle, self.spar, self.active = 0, 0, False
         self.failed, self.terminal_said = set(), False
+        self._closing = False
 
         # --- centre: board + thin eval bar
         self.bw = BoardWidget(self.board)
@@ -518,7 +519,9 @@ class Main(QMainWindow):
 
     def load_rep(self, path):
         self.rep, self.book = path, load_book(path)
-        self.prog = Progress(__import__("pathlib").Path(path).with_suffix(".progress.json"))
+        self.prog = Progress(Path(path).with_suffix(".progress.json"))
+        if self.prog.recovery_path:
+            self.say(f"Unreadable progress moved to {self.prog.recovery_path.name}; starting fresh.")
         self.load_ext()
         self.cfg.setValue("rep", path)
         self.say(f"Repertoire loaded: {len(self.book)} positions.")
@@ -633,6 +636,8 @@ class Main(QMainWindow):
         (HERE / "progress").mkdir(exist_ok=True)
         self.book = book
         self.prog = Progress(HERE / "progress" / f'{e["eco"]}_{slug}_{side}.json')
+        if self.prog.recovery_path:
+            self.say(f"Unreadable progress moved to {self.prog.recovery_path.name}; starting fresh.")
         self.load_ext()
         self.rep = f'Library: {e["eco"]} {e["name"]}'
         self.say(f'Opening selected: {e["eco"]} {e["name"]} - {len(sel)} lines, {len(book)} positions.')
@@ -1248,9 +1253,21 @@ class Main(QMainWindow):
         if self.mode.currentText() == "Explore":
             self.refresh_branches()
 
+    def _close_after_workers(self):
+        if any(w.isRunning() for w in self.workers):
+            QTimer.singleShot(50, self._close_after_workers)
+            return
+        self.close()
+
     def closeEvent(self, e):
-        for w in list(self.workers):
-            w.wait(3000)
+        if any(w.isRunning() for w in self.workers):
+            e.ignore()
+            if not self._closing:
+                self._closing = True
+                self.setEnabled(False)
+                self.say("Waiting for background work to finish before closing.")
+                QTimer.singleShot(50, self._close_after_workers)
+            return
         if self.prog:
             self.prog.save()
         self.save_ext()
