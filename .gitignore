@@ -1,1 +1,22 @@
-ext_global.json
+# Python bytecode and local tooling state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# PyInstaller output produced by build_exe.bat
+/build/
+/dist/
+
+# Runtime cache and temporary atomic-write files
+/ext_global.json
+*.tmp
+*.corrupt
+
+# Local runtime controls and diagnostics
+/STOP.txt
+/error_log.txt
