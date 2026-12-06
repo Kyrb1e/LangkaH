@@ -14,6 +14,7 @@ env/
 
 # Runtime cache and temporary atomic-write files
 /ext_global.json
+/ext_global.backup.json
 *.tmp
 *.corrupt
 
