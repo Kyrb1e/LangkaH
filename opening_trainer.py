@@ -55,11 +55,25 @@ class Progress:
     def __init__(self, path: Path):
         self.path = path
         self.data = {"session": 0, "pos": {}}
+        self.recovery_path = None
         if path.exists():
             try:
-                self.data = json.loads(path.read_text())
-            except ValueError:
-                pass  # unreadable progress file: start fresh
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if (not isinstance(data, dict) or not isinstance(data.get("session"), int)
+                        or not isinstance(data.get("pos"), dict)):
+                    raise ValueError("invalid progress structure")
+                self.data = data
+            except (ValueError, UnicodeDecodeError):
+                self.recovery_path = self._preserve_corrupt_file()
+
+    def _preserve_corrupt_file(self):
+        backup = self.path.with_name(f"{self.path.name}.corrupt")
+        suffix = 1
+        while backup.exists():
+            backup = self.path.with_name(f"{self.path.name}.corrupt.{suffix}")
+            suffix += 1
+        self.path.replace(backup)
+        return backup
 
     @property
     def session(self):
@@ -83,7 +97,7 @@ class Progress:
 
     def save(self):
         tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data))
+        tmp.write_text(json.dumps(self.data), encoding="utf-8")
         tmp.replace(self.path)
 
 
@@ -229,6 +243,8 @@ def main():
     book = load_book(args.rep)
     print(f"Repertoar dimuat: {len(book)} posisi.")
     prog = Progress(Path(args.rep).with_suffix(".progress.json"))
+    if prog.recovery_path:
+        print(f"Invalid progress moved to {prog.recovery_path}; starting a new progress file.")
     user_color = chess.WHITE if args.color == "white" else chess.BLACK
 
     engine = None

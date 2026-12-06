@@ -10,16 +10,26 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [1/3] Installing dependencies...
-python -m pip install --upgrade pip
-python -m pip install chess PySide6 pyinstaller
+if not exist ".venv\Scripts\python.exe" (
+  echo Creating project virtual environment...
+  python -m venv .venv
+  if errorlevel 1 goto fail
+)
+
+set "PROJECT_PYTHON=.venv\Scripts\python.exe"
+
+echo [1/3] Installing pinned project and build dependencies...
+"%PROJECT_PYTHON%" -m pip install --disable-pip-version-check -r requirements-dev.txt
 if errorlevel 1 goto fail
 
 echo [2/3] Building executable (this takes a few minutes)...
-python -m PyInstaller --onefile --windowed --noconfirm --name LankeshwaraReps lankeshwara_reps.py
+"%PROJECT_PYTHON%" -m PyInstaller --clean --noconfirm LankeshwaraReps.spec
 if errorlevel 1 goto fail
 
-echo [3/3] Copying sample repertoire...
+echo [3/3] Copying runtime data and sample repertoire...
+if not exist openings.json goto fail
+copy /y openings.json dist\ >nul
+if errorlevel 1 goto fail
 if exist contoh_repertoar.pgn copy /y contoh_repertoar.pgn dist\ >nul
 
 echo.

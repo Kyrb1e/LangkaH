@@ -86,6 +86,11 @@ def keep_awake(on):
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
 
 
+def append_log(path, message):
+    with path.open("a", encoding="utf-8") as f:
+        f.write(message + "\n")
+
+
 def main():
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser()
@@ -129,7 +134,7 @@ def main():
                 try:
                     cache.update(r.get())
                 except Exception as ex:  # one bad game must not end an overnight run
-                    log.open("a", encoding="utf-8").write(f"game error: {ex}\n")
+                    append_log(log, f"game error: {ex}")
                 games += 1
                 if time.time() < deadline and not stop_file.exists():
                     submit()
@@ -139,7 +144,7 @@ def main():
                     msg = (f"{games} games  +{len(cache) - start_size} new  {len(cache)} total  "
                            f"elapsed {(time.time() - t0) / 60:.0f} min")
                     print("\r" + msg + "   ", end="", flush=True)
-                    log.open("a", encoding="utf-8").write(msg + "\n")
+                    append_log(log, msg)
             time.sleep(0.5)
         pool.close()
         pool.join()
