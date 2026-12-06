@@ -1,0 +1,4 @@
+[Event "Contoh Najdorf (putih)"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 (6. Bg5 e6 7. f4 Be7) 6... e5 (6... e6 7. g4) 7. Nb3 Be6 *

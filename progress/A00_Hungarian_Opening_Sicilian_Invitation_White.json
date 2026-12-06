@@ -1,0 +1,18 @@
+{
+ "session": 1,
+ "pos": {
+  "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -": {
+   "box": 0,
+   "due": 2
+  },
+  "rnbqkbnr/pp1ppppp/8/2p5/8/6P1/PPPPPP1P/RNBQKBNR w KQkq -": {
+   "box": 0,
+   "due": 2
+  }
+ },
+ "opp": {
+  "rnbqkbnr/pppppppp/8/8/8/6P1/PPPPPP1P/RNBQKBNR b KQkq -": {
+   "c7c5": 1
+  }
+ }
+}
